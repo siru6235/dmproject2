@@ -76,12 +76,6 @@ export const PlayerArea = ({
               ) : <div style={{width:"100%", height:"100%", border:"1px dashed #333", borderRadius:"3px", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"0.5rem", color:"#333"}}>GR</div>}
               <span style={{ position: "absolute", bottom: "-12px", fontSize: "0.6rem", color: "#ffc107" }}>{grZone?.length || 0}</span>
            </div>
-           <button 
-              onClick={() => onViewMode("gr")}
-              style={{ background: "none", border: "1px solid #444", color: "#aaa", fontSize: "0.6rem", padding: "2px 4px", borderRadius: "4px", cursor: "pointer", marginTop: "8px" }}
-           >
-             👀見る
-           </button>
         </div>
       </div>
 

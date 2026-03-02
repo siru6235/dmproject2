@@ -29,6 +29,9 @@ export default function GameTable() {
   const [myTempZone, setMyTempZone] = useState([]);
   const [mySuperDimensionalZone, setMySuperDimensionalZone] = useState([]); // ★超次元
   const [myGRZone, setMyGRZone] = useState([]); // ★GR
+  const [mySuperList, setMySuperList] = useState([]); // ★初期リスト保持用
+  const [myGrList, setMyGrList] = useState([]); // ★初期リスト保持用
+  const [myDeckList, setMyDeckList] = useState([]); // ★初期リスト保持用
 
   const [selectedCard, setSelectedCard] = useState(null); 
   const [stackTarget, setStackTarget] = useState(null);
@@ -58,6 +61,9 @@ export default function GameTable() {
         setMyManaZone(normalizeZone(myData.manaZone));
         setMySuperDimensionalZone(normalizeZone(myData.superDimensionalZone)); // ★超次元
         setMyGRZone(normalizeZone(myData.grZone)); // ★GR
+        setMySuperList(myData.superList || []); // ★初期リスト
+        setMyGrList(myData.grList || []); // ★初期リスト
+        setMyDeckList(myData.deckList || []); // ★初期リスト
       }
     });
     return () => unsubscribe();
@@ -85,6 +91,9 @@ export default function GameTable() {
       tempZone: newData.tempZone !== undefined ? newData.tempZone : myTempZone,
       superDimensionalZone: newData.superDimensionalZone !== undefined ? newData.superDimensionalZone : mySuperDimensionalZone, // ★超次元
       grZone: newData.grZone !== undefined ? newData.grZone : myGRZone, // ★GR
+      deckList: myDeckList, // ★初期リストを維持
+      superList: mySuperList, // ★初期リストを維持
+      grList: myGrList, // ★初期リストを維持
     };
     
     if (newData.hand) setMyHand(newData.hand);
@@ -190,22 +199,29 @@ export default function GameTable() {
 
   // --- ゲームロジック ---
   const setupGame = () => {
-    if (myDeck.length === 0 && myHand.length === 0) { alert("デッキがありません"); return; }
-    if (!window.confirm("ゲームを開始しますか？")) return;
+    // 初期リスト（部屋作成時/参加時に保存されたもの）を使用して完全に再構築する
+    if (myDeckList.length === 0) { alert("デッキが設定されていません"); return; }
+    if (!window.confirm("ゲームを開始（リセット）しますか？")) return;
 
-    const allCards = [
-      ...myDeck, ...myHand, ...myShields, ...myGraveyard, ...myTempZone.map(c => c.url),
-      ...myBattleZone.map(c => c.url), ...myManaZone.map(c => c.url)
-      // ★超次元は含めない
-    ];
-    if (allCards.length < 10) { alert("カード不足"); return; }
+    // 1. メインデッキの再構築
+    const shuffledMain = [...myDeckList].sort(() => Math.random() - 0.5);
+    const newShields = shuffledMain.slice(0, 5);
+    const newHand = shuffledMain.slice(5, 10);
+    const newDeck = shuffledMain.slice(10);
 
-    const shuffled = allCards.sort(() => Math.random() - 0.5);
-    const newShields = shuffled.slice(0, 5);
-    const newHand = shuffled.slice(5, 10);
-    const newDeck = shuffled.slice(10);
+    // 2. 超次元ゾーンの再構築 (表向き、初期順)
+    const newSuperZone = mySuperList.map(url => ({ 
+      url, isTapped: false, isFaceDown: false, stack: [], id: generateId() 
+    }));
 
-    // ★超次元とGRはそのまま維持する
+    // 3. GRゾーンの再構築 (裏向き、シャッフル)
+    const newGrZone = [...myGrList]
+      .sort(() => Math.random() - 0.5)
+      .map(url => ({ 
+        url, isTapped: false, isFaceDown: true, stack: [], id: generateId() 
+      }));
+
+    // Firestoreに同期して全ゾーンをリセット
     syncToDB({ 
       deck: newDeck, 
       hand: newHand, 
@@ -214,8 +230,8 @@ export default function GameTable() {
       manaZone: [], 
       graveyard: [], 
       tempZone: [],
-      superDimensionalZone: mySuperDimensionalZone,
-      grZone: myGRZone
+      superDimensionalZone: newSuperZone,
+      grZone: newGrZone
     });
     setSelectedCard(null);
   };
@@ -241,6 +257,14 @@ export default function GameTable() {
     const newDeck = [...myDeck].sort(() => Math.random() - 0.5);
     syncToDB({ deck: newDeck });
     alert("山札をシャッフルしました");
+    setSelectedCard(null);
+  };
+
+  const shuffleGR = () => {
+    if (myGRZone.length <= 1) return;
+    const newGR = [...myGRZone].sort(() => Math.random() - 0.5);
+    syncToDB({ grZone: newGR });
+    alert("GRゾーンをシャッフルしました");
     setSelectedCard(null);
   };
 
@@ -398,7 +422,16 @@ export default function GameTable() {
   };
 
   const handleZoneTap = (zoneName) => {
-    if (selectedCard && selectedCard.zone !== zoneName) performMove(zoneName);
+    if (selectedCard && selectedCard.zone !== zoneName) {
+      performMove(zoneName);
+    } else if (!selectedCard && zoneName === "gr") {
+      // ★GRゾーンをタップ：上から1枚をバトルゾーンに出す
+      if (myGRZone.length === 0) return;
+      const topCard = myGRZone[0];
+      const newGR = myGRZone.slice(1);
+      const newBattle = [...myBattleZone, { ...topCard, isFaceDown: false, id: generateId() }];
+      syncToDB({ grZone: newGR, battleZone: newBattle });
+    }
   };
 
   const getOpponent = () => isHost ? roomData?.guestData : roomData?.hostData;
@@ -434,7 +467,7 @@ export default function GameTable() {
         onZoneTap={handleZoneTap} onCardTap={handleCardTap} 
         onDraw={handleDeckInteraction} 
         onViewMode={setViewMode}
-        onSetup={setupGame} onStartTurn={startTurn} onShuffle={shuffleDeck}
+        onSetup={setupGame} onStartTurn={startTurn} onShuffle={shuffleDeck} onShuffleGR={shuffleGR}
         onSetInteractionMode={setInteractionMode}
       />
 

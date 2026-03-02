@@ -90,6 +90,9 @@ export default function Lobby() {
           deck: main, 
           superDimensionalZone: superCards, // ★超次元
           grZone: grCards, // ★GR
+          deckList: main, // ★初期リスト保持用
+          superList: superCards, // ★初期リスト保持用
+          grList: grCards, // ★初期リスト保持用
           hand: [], shields: [], manaZone: [], battleZone: [], graveyard: [], tempZone: [] 
         }
       });
@@ -115,6 +118,9 @@ export default function Lobby() {
           deck: main, 
           superDimensionalZone: superCards, // ★超次元
           grZone: grCards, // ★GR
+          deckList: main, // ★初期リスト保持用
+          superList: superCards, // ★初期リスト保持用
+          grList: grCards, // ★初期リスト保持用
           hand: [], shields: [], manaZone: [], battleZone: [], graveyard: [], tempZone: [] 
         }
       });
