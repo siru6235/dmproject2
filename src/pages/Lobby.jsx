@@ -69,13 +69,14 @@ export default function Lobby() {
     const deck = myDecks.find(d => d.id === selectedDeckId);
     return {
       main: deck ? deck.cards : [],
-      super: deck ? (deck.superCards || []) : []
+      super: deck ? (deck.superCards || []) : [],
+      gr: deck ? (deck.grCards || []) : [] // ★GR
     };
   };
 
   const createRoom = async () => {
     if (!user) return;
-    const { main, super: superCards } = getSelectedDeckCards();
+    const { main, super: superCards, gr: grCards } = getSelectedDeckCards();
     if (main.length === 0) { alert("デッキを選択してください"); return; }
 
     try {
@@ -88,6 +89,7 @@ export default function Lobby() {
         hostData: { 
           deck: main, 
           superDimensionalZone: superCards, // ★超次元
+          grZone: grCards, // ★GR
           hand: [], shields: [], manaZone: [], battleZone: [], graveyard: [], tempZone: [] 
         }
       });
@@ -100,7 +102,7 @@ export default function Lobby() {
 
   const joinRoom = async (roomId) => {
     if (!user) return;
-    const { main, super: superCards } = getSelectedDeckCards();
+    const { main, super: superCards, gr: grCards } = getSelectedDeckCards();
     if (main.length === 0) { alert("デッキを選択してください"); return; }
 
     try {
@@ -112,6 +114,7 @@ export default function Lobby() {
         guestData: { 
           deck: main, 
           superDimensionalZone: superCards, // ★超次元
+          grZone: grCards, // ★GR
           hand: [], shields: [], manaZone: [], battleZone: [], graveyard: [], tempZone: [] 
         }
       });

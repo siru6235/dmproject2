@@ -17,6 +17,7 @@ export default function DeckBuilder() {
   const [deckTags, setDeckTags] = useState([]);
   const [deckCards, setDeckCards] = useState([]);
   const [superCards, setSuperCards] = useState([]); // ★超次元
+  const [grCards, setGrCards] = useState([]); // ★GR
   const [newDeckTag, setNewDeckTag] = useState("");
   
   const isEditMode = !!deckId;
@@ -29,6 +30,7 @@ export default function DeckBuilder() {
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   const [isDeckMinimized, setIsDeckMinimized] = useState(false);
   const [isSuperMinimized, setIsSuperMinimized] = useState(false); // ★超次元最小化
+  const [isGrMinimized, setIsGrMinimized] = useState(false); // ★GR最小化
   
   // ★画像保存用ステート: trueの時だけCORS属性を付与して再レンダリングする
   const [isCapturing, setIsCapturing] = useState(false);
@@ -54,6 +56,7 @@ export default function DeckBuilder() {
           setDeckTags(data.tags || []);
           setDeckCards(data.cards || []);
           setSuperCards(data.superCards || []); // ★超次元
+          setGrCards(data.grCards || []); // ★GR
         } else {
           alert("デッキが見つかりません");
           navigate("/decks");
@@ -78,12 +81,21 @@ export default function DeckBuilder() {
     setSuperCards([...superCards, url]);
   };
 
+  const addToGr = (url) => {
+    if (grCards.length >= 12) { alert("GRゾーンは12枚までです"); return; }
+    setGrCards([...grCards, url]);
+  };
+
   const removeFromDeck = (indexToRemove) => {
     setDeckCards(deckCards.filter((_, i) => i !== indexToRemove));
   };
 
   const removeFromSuper = (indexToRemove) => {
     setSuperCards(superCards.filter((_, i) => i !== indexToRemove));
+  };
+
+  const removeFromGr = (indexToRemove) => {
+    setGrCards(grCards.filter((_, i) => i !== indexToRemove));
   };
 
   const saveDeck = async () => {
@@ -97,6 +109,7 @@ export default function DeckBuilder() {
         tags: deckTags,
         cards: deckCards,
         superCards: superCards, // ★超次元
+        grCards: grCards, // ★GR
         updatedAt: new Date()
       };
 
@@ -242,14 +255,14 @@ export default function DeckBuilder() {
         </div>
 
         {/* 画像化するコンテナ */}
-        {(!isDeckMinimized || !isSuperMinimized || isCapturing) && (
+        {(!isDeckMinimized || !isSuperMinimized || !isGrMinimized || isCapturing) && (
           <div 
             ref={deckGridRef} 
             style={{ padding: "5px", background: "#1e1e1e", maxHeight: isCapturing ? "none" : "60vh", overflowY: "auto" }}
           >
             {/* メインデッキ */}
             {(!isDeckMinimized || isCapturing) && (
-              <div style={{ marginBottom: isCapturing || !isSuperMinimized ? "15px" : "0" }}>
+              <div style={{ marginBottom: isCapturing || !isSuperMinimized || !isGrMinimized ? "15px" : "0" }}>
                 <div style={{ fontSize: "0.7rem", color: "#888", marginBottom: "3px" }}>MAIN DECK ({deckCards.length}/40)</div>
                 <div style={{ 
                   display: "grid", 
@@ -275,7 +288,7 @@ export default function DeckBuilder() {
 
             {/* 超次元ゾーン */}
             {(!isSuperMinimized || isCapturing) && (
-              <div>
+              <div style={{ marginBottom: isCapturing || !isGrMinimized ? "15px" : "0" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "3px" }}>
                   <div style={{ fontSize: "0.7rem", color: "#888" }}>SUPER DIMENSIONAL ({superCards.length}/24)</div>
                   {!isCapturing && (
@@ -310,6 +323,44 @@ export default function DeckBuilder() {
                 </div>
               </div>
             )}
+
+            {/* GRゾーン */}
+            {(!isGrMinimized || isCapturing) && (
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "3px" }}>
+                  <div style={{ fontSize: "0.7rem", color: "#888" }}>GR ZONE ({grCards.length}/12)</div>
+                  {!isCapturing && (
+                    <button 
+                      onClick={() => setIsGrMinimized(!isGrMinimized)} 
+                      style={{ background: "none", border: "none", color: "#666", fontSize: "0.7rem" }}
+                    >
+                      {isGrMinimized ? "▼" : "▲"}
+                    </button>
+                  )}
+                </div>
+                <div style={{ 
+                  display: "grid", 
+                  gridTemplateColumns: "repeat(4, 1fr)", 
+                  gap: "2px",
+                  minHeight: "40px",
+                  borderTop: "1px solid #333",
+                  paddingTop: "5px"
+                }}>
+                  {grCards.map((url, index) => (
+                    <div key={index} style={{ position: "relative", cursor: "pointer" }} onClick={() => removeFromGr(index)}>
+                      <img 
+                        src={url} 
+                        crossOrigin={isCapturing ? "anonymous" : undefined}
+                        style={{ width: "100%", height: "auto", borderRadius: "2px", display: "block" }} 
+                      />
+                    </div>
+                  ))}
+                  {[...Array(Math.max(0, 12 - grCards.length))].map((_, i) => (
+                    <div key={`empty-gr-${i}`} style={{ border: "1px dashed #444", borderRadius: "2px", aspectRatio: "2/3", background: "rgba(255,255,255,0.05)" }}></div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -335,6 +386,7 @@ export default function DeckBuilder() {
               library={library} 
               onAddToDeck={addToDeck} 
               onAddToSuper={addToSuper}
+              onAddToGr={addToGr}
               onDelete={handleDeleteCard} 
               onUpdate={handleUpdateCard} 
               existingTags={allExistingTags} 

@@ -28,6 +28,7 @@ export default function GameTable() {
   const [myDeck, setMyDeck] = useState([]);
   const [myTempZone, setMyTempZone] = useState([]);
   const [mySuperDimensionalZone, setMySuperDimensionalZone] = useState([]); // ★超次元
+  const [myGRZone, setMyGRZone] = useState([]); // ★GR
 
   const [selectedCard, setSelectedCard] = useState(null); 
   const [stackTarget, setStackTarget] = useState(null);
@@ -56,6 +57,7 @@ export default function GameTable() {
         setMyBattleZone(normalizeZone(myData.battleZone));
         setMyManaZone(normalizeZone(myData.manaZone));
         setMySuperDimensionalZone(normalizeZone(myData.superDimensionalZone)); // ★超次元
+        setMyGRZone(normalizeZone(myData.grZone)); // ★GR
       }
     });
     return () => unsubscribe();
@@ -82,6 +84,7 @@ export default function GameTable() {
       deck: newData.deck !== undefined ? newData.deck : myDeck,
       tempZone: newData.tempZone !== undefined ? newData.tempZone : myTempZone,
       superDimensionalZone: newData.superDimensionalZone !== undefined ? newData.superDimensionalZone : mySuperDimensionalZone, // ★超次元
+      grZone: newData.grZone !== undefined ? newData.grZone : myGRZone, // ★GR
     };
     
     if (newData.hand) setMyHand(newData.hand);
@@ -92,6 +95,7 @@ export default function GameTable() {
     if (newData.deck) setMyDeck(newData.deck);
     if (newData.tempZone) setMyTempZone(newData.tempZone);
     if (newData.superDimensionalZone) setMySuperDimensionalZone(newData.superDimensionalZone); // ★超次元
+    if (newData.grZone) setMyGRZone(newData.grZone); // ★GR
 
     await updateDoc(doc(db, "rooms", roomId), { [fieldName]: dataToSave });
   };
@@ -136,6 +140,11 @@ export default function GameTable() {
       targetCard = list[index];
       list.splice(index, 1);
       newOppData.superDimensionalZone = list;
+    } else if (zone === "gr") {
+      const list = [...(newOppData.grZone || [])];
+      targetCard = list[index];
+      list.splice(index, 1);
+      newOppData.grZone = list;
     }
 
     if (!targetCard) return;
@@ -168,6 +177,10 @@ export default function GameTable() {
       const dest = [...(newOppData.superDimensionalZone || [])];
       cardsToMove.forEach(c => dest.push({ url: c, isTapped: false, isFaceDown: false, id: generateId() }));
       newOppData.superDimensionalZone = dest;
+    } else if (actionType === "gr") {
+      const dest = [...(newOppData.grZone || [])];
+      cardsToMove.forEach(c => dest.push({ url: c, isTapped: false, isFaceDown: true, id: generateId() }));
+      newOppData.grZone = dest;
     }
 
     await updateDoc(doc(db, "rooms", roomId), { [opponentRole]: newOppData });
@@ -192,7 +205,7 @@ export default function GameTable() {
     const newHand = shuffled.slice(5, 10);
     const newDeck = shuffled.slice(10);
 
-    // ★超次元はそのまま維持する
+    // ★超次元とGRはそのまま維持する
     syncToDB({ 
       deck: newDeck, 
       hand: newHand, 
@@ -201,7 +214,8 @@ export default function GameTable() {
       manaZone: [], 
       graveyard: [], 
       tempZone: [],
-      superDimensionalZone: mySuperDimensionalZone
+      superDimensionalZone: mySuperDimensionalZone,
+      grZone: myGRZone
     });
     setSelectedCard(null);
   };
@@ -240,6 +254,7 @@ export default function GameTable() {
     let newHand = [...myHand], newBattle = [...myBattleZone], newMana = [...myManaZone];
     let newGrave = [...myGraveyard], newShields = [...myShields], newDeck = [...myDeck], newTemp = [...myTempZone];
     let newSuper = [...mySuperDimensionalZone]; // ★超次元
+    let newGr = [...myGRZone]; // ★GR
 
     if (fromZone === "hand") { cardUrl = newHand[fromIndex]; newHand.splice(fromIndex, 1); }
     else if (fromZone === "battle") { 
@@ -267,9 +282,15 @@ export default function GameTable() {
       cardUrl = cardObj.url;
       newSuper.splice(fromIndex, 1);
     }
+    else if (fromZone === "gr") { // ★GR
+      cardObj = newGr[fromIndex];
+      cardUrl = cardObj.url;
+      newGr.splice(fromIndex, 1);
+    }
 
     const isTemp = targetZoneName === "temp";
-    const newObj = { url: cardUrl, isTapped: false, isFaceDown: isTemp, stack: [], id: generateId() };
+    const isFaceDown = isTemp || targetZoneName === "gr"; // GRは裏向きで移動
+    const newObj = { url: cardUrl, isTapped: false, isFaceDown: isFaceDown, stack: [], id: generateId() };
     
     if (targetZoneName === "battle") newBattle.push(newObj);
     else if (targetZoneName === "mana") newMana.push(newObj);
@@ -280,6 +301,7 @@ export default function GameTable() {
     else if (targetZoneName === "deckBottom") newDeck.push(cardUrl);
     else if (targetZoneName === "temp") newTemp.push(newObj);
     else if (targetZoneName === "super") newSuper.push(newObj); // ★超次元
+    else if (targetZoneName === "gr") newGr.push(newObj); // ★GR
 
     syncToDB({ 
       hand: newHand, 
@@ -289,7 +311,8 @@ export default function GameTable() {
       shields: newShields, 
       deck: newDeck, 
       tempZone: newTemp,
-      superDimensionalZone: newSuper
+      superDimensionalZone: newSuper,
+      grZone: newGr
     });
     
     setSelectedCard(null);
@@ -338,6 +361,10 @@ export default function GameTable() {
       const newZone = [...myTempZone];
       if (type === "face") newZone[index].isFaceDown = !newZone[index].isFaceDown;
       syncToDB({ tempZone: newZone });
+    } else if (zone === "gr") {
+      const newZone = [...myGRZone];
+      if (type === "face") newZone[index].isFaceDown = !newZone[index].isFaceDown;
+      syncToDB({ grZone: newZone });
     }
     setSelectedCard(null);
   };
@@ -392,6 +419,7 @@ export default function GameTable() {
       {viewMode === "grave" && <ZoneModal title="墓地確認" cards={myGraveyard} zoneName="grave" selectedCard={selectedCard} onClose={() => setViewMode(null)} onCardTap={handleCardTap} />}
       {viewMode === "temp" && <ZoneModal title="一時ゾーン" cards={myTempZone} zoneName="temp" selectedCard={selectedCard} onClose={() => setViewMode(null)} onCardTap={handleCardTap} onToggleFace={toggleTempAll} />}
       {viewMode === "super" && <ZoneModal title="超次元ゾーン" cards={mySuperDimensionalZone} zoneName="super" selectedCard={selectedCard} onClose={() => setViewMode(null)} onCardTap={handleCardTap} />}
+      {viewMode === "gr" && <ZoneModal title="GRゾーン" cards={myGRZone} zoneName="gr" selectedCard={selectedCard} onClose={() => setViewMode(null)} onCardTap={handleCardTap} onToggleFace={toggleTempAll} />}
 
       <OpponentArea 
         opponent={opponent} normalizeZone={normalizeZone} onZoom={setZoomedUrl} 
@@ -401,6 +429,7 @@ export default function GameTable() {
       <PlayerArea 
         hand={myHand} battleZone={myBattleZone} manaZone={myManaZone} shields={myShields} graveyard={myGraveyard} deck={myDeck} tempZone={myTempZone}
         superDimensionalZone={mySuperDimensionalZone}
+        grZone={myGRZone}
         selectedCard={selectedCard} interactionMode={interactionMode}
         onZoneTap={handleZoneTap} onCardTap={handleCardTap} 
         onDraw={handleDeckInteraction} 

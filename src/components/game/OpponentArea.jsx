@@ -88,18 +88,38 @@ export const OpponentArea = ({ opponent, normalizeZone, onZoom, interactionMode,
       </div>
 
       {/* バトルゾーン (干渉可能) */}
-      <div style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "center", flexWrap: "wrap", gap: "2px", transform: "rotate(180deg)", padding: "10px", borderTop: "1px dashed #333" }}>
-         {normalizeZone(opponent?.battleZone).map((card, i) => (
-           <CardView 
-             key={i} url={card.url} isFaceDown={card.isFaceDown} isTapped={card.isTapped} 
-             onClick={() => interactionMode ? onOpponentInteract("battle", i) : onZoom(card.url)} 
-             style={{ 
-               width: "55px", 
-               boxShadow: interactionMode ? "0 0 5px red" : "none",
-               cursor: interactionMode ? "pointer" : "default"
-             }} 
-           />
-         ))}
+      <div style={{ flex: 1, display: "flex", alignItems: "stretch", transform: "rotate(180deg)", borderTop: "1px dashed #333" }}>
+         {/* GRゾーン (相手側・左端に見えるが、回転しているので右端) */}
+         <div style={{ width: "65px", borderRight: "1px solid #333", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#111", gap: "5px" }}>
+            <div 
+              onClick={() => interactionMode && onOpponentInteract("gr", opponent?.grZone?.length - 1)}
+              style={{ 
+                width: "40px", height: "56px", border: "1px solid #ffc107", borderRadius: "3px", 
+                display: "flex", alignItems: "center", justifyContent: "center",
+                cursor: interactionMode ? "pointer" : "default",
+                boxShadow: interactionMode ? "0 0 5px red" : "none"
+              }}
+            >
+               {opponent?.grZone?.length > 0 ? (
+                 <img src={CARD_BACK_URL} style={{width:"100%", height:"100%"}} />
+               ) : <span style={{fontSize:"0.5rem", color:"#555"}}>GR</span>}
+            </div>
+            <span style={{ fontSize: "0.6rem", color: "#ffc107" }}>{opponent?.grZone?.length || 0}</span>
+         </div>
+
+         <div style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "center", flexWrap: "wrap", gap: "2px", padding: "10px" }}>
+            {normalizeZone(opponent?.battleZone).map((card, i) => (
+              <CardView 
+                key={i} url={card.url} isFaceDown={card.isFaceDown} isTapped={card.isTapped} 
+                onClick={() => interactionMode ? onOpponentInteract("battle", i) : onZoom(card.url)} 
+                style={{ 
+                  width: "55px", 
+                  boxShadow: interactionMode ? "0 0 5px red" : "none",
+                  cursor: interactionMode ? "pointer" : "default"
+                }} 
+              />
+            ))}
+         </div>
       </div>
     </div>
   );

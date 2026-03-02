@@ -17,6 +17,7 @@ export const OpponentActionMenu = ({ target, onClose, onAction }) => {
          <button className="btn" onClick={() => onAction("mana")} style={{background: "#28a745", color:"white"}}>🌲 マナへ</button>
          <button className="btn" onClick={() => onAction("shield")} style={{background: "#ffc107", color:"black"}}>🛡️ 盾へ</button>
          <button className="btn" onClick={() => onAction("super")} style={{background: "#007bff", color:"white"}}>🌀 次元へ</button>
+         <button className="btn" onClick={() => onAction("gr")} style={{background: "#ffc107", color:"#333"}}>🃏 GRへ</button>
          
          {/* ゾーン特有のアクション */}
          {zone === "deck" && (

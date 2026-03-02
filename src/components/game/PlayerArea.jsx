@@ -2,7 +2,7 @@ import { CardView } from "./CardView";
 const CARD_BACK_URL = "https://www.suruga-ya.jp/database/pics_light/game/g3848528.jpg";
 
 export const PlayerArea = ({ 
-  hand, battleZone, manaZone, shields, graveyard, deck, tempZone, superDimensionalZone,
+  hand, battleZone, manaZone, shields, graveyard, deck, tempZone, superDimensionalZone, grZone,
   selectedCard, interactionMode,
   onZoneTap, onCardTap, onDraw, onViewMode, 
   onSetup, onStartTurn, onShuffle, onSetInteractionMode
@@ -38,28 +38,51 @@ export const PlayerArea = ({
              🔀 シャッフル
            </button>
            <button className="btn" onClick={() => onViewMode("temp")} style={{ fontSize: "0.75rem", padding: "4px 8px", background: "#6f42c1", color: "white", boxShadow: "0 2px 4px black", border: "1px solid #5936a2" }}>
-             一時ゾーン ({tempZone.length})
+             一時 ({tempZone.length})
            </button>
          </div>
       </div>
 
-      {/* バトルゾーン */}
+      {/* バトルゾーン ＋ GRゾーン */}
       <div 
-        onClick={() => onZoneTap("battle")}
-        style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "center", flexWrap: "wrap", gap: "4px", padding: "10px", borderBottom: "1px dashed #222", position: "relative", marginTop: "15px" }}
+        style={{ flex: 1, display: "flex", alignItems: "stretch", borderBottom: "1px dashed #222", position: "relative", marginTop: "15px" }}
       >
-         {battleZone.length === 0 && <span style={{fontSize:"0.8rem", color:"#333"}}>Battle Zone</span>}
-         {battleZone.map((card, i) => (
-           <div key={card.id || i} style={{position:"relative"}}>
-             <CardView url={card.url} isFaceDown={card.isFaceDown} isTapped={card.isTapped} isSelected={selectedCard?.data === card}
-               onClick={(e) => onCardTap(e, "battle", i, card)} style={{ width: "60px", cursor: "pointer" }} />
-             {card.stack && card.stack.length > 0 && (
-               <div style={{position:"absolute", top:-5, right:-5, background:"#d32f2f", color:"white", borderRadius:"50%", width:"18px", height:"18px", fontSize:"0.7rem", display:"flex", alignItems:"center", justifyContent:"center", border:"1px solid white", pointerEvents:"none"}}>
-                 {card.stack.length + 1}
-               </div>
-             )}
+        <div 
+          onClick={() => onZoneTap("battle")}
+          style={{ flex: 1, display: "flex", justifyContent: "center", alignItems: "center", flexWrap: "wrap", gap: "4px", padding: "10px" }}
+        >
+           {battleZone.length === 0 && <span style={{fontSize:"0.8rem", color:"#333"}}>Battle Zone</span>}
+           {battleZone.map((card, i) => (
+             <div key={card.id || i} style={{position:"relative"}}>
+               <CardView url={card.url} isFaceDown={card.isFaceDown} isTapped={card.isTapped} isSelected={selectedCard?.data === card}
+                 onClick={(e) => onCardTap(e, "battle", i, card)} style={{ width: "60px", cursor: "pointer" }} />
+               {card.stack && card.stack.length > 0 && (
+                 <div style={{position:"absolute", top:-5, right:-5, background:"#d32f2f", color:"white", borderRadius:"50%", width:"18px", height:"18px", fontSize:"0.7rem", display:"flex", alignItems:"center", justifyContent:"center", border:"1px solid white", pointerEvents:"none"}}>
+                   {card.stack.length + 1}
+                 </div>
+               )}
+             </div>
+           ))}
+        </div>
+
+        {/* GRゾーン (バトルゾーンの右端) */}
+        <div style={{ width: "65px", borderLeft: "1px solid #222", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#0a0a0a", gap: "5px" }}>
+           <div 
+             onClick={() => onZoneTap("gr")}
+             style={{ width: "45px", height: "63px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", position: "relative" }}
+           >
+              {grZone && grZone.length > 0 ? (
+                <img src={CARD_BACK_URL} style={{width:"100%", height:"100%", borderRadius:"3px", border: "1px solid #ffc107"}} />
+              ) : <div style={{width:"100%", height:"100%", border:"1px dashed #333", borderRadius:"3px", display:"flex", alignItems:"center", justifyContent:"center", fontSize:"0.5rem", color:"#333"}}>GR</div>}
+              <span style={{ position: "absolute", bottom: "-12px", fontSize: "0.6rem", color: "#ffc107" }}>{grZone?.length || 0}</span>
            </div>
-         ))}
+           <button 
+              onClick={() => onViewMode("gr")}
+              style={{ background: "none", border: "1px solid #444", color: "#aaa", fontSize: "0.6rem", padding: "2px 4px", borderRadius: "4px", cursor: "pointer", marginTop: "8px" }}
+           >
+             👀見る
+           </button>
+        </div>
       </div>
 
       {/* ミドルエリア */}

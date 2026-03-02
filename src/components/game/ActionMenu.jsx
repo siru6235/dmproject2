@@ -27,6 +27,7 @@ export const ActionMenu = ({ selectedCard, onZoom, onMove, onToggleStatus, onShu
        <button onClick={() => onMove("deckTop")} className="btn" style={{padding:"4px 8px", fontSize:"0.75rem", background: "#333", color:"white"}}>山札上</button>
        <button onClick={() => onMove("deckBottom")} className="btn" style={{padding:"4px 8px", fontSize:"0.75rem", background: "#333", color:"white"}}>山札下</button>
        <button onClick={() => onMove("super")} className="btn" style={{padding:"4px 8px", fontSize:"0.75rem", background: "#007bff", color:"white"}}>次元へ</button>
+       <button onClick={() => onMove("gr")} className="btn" style={{padding:"4px 8px", fontSize:"0.75rem", background: "#ffc107", color:"#333"}}>GRへ</button>
 
        {/* 状態変更ボタン */}
        {(zone === "battle" || zone === "mana" || zone === "temp") && (
