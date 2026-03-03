@@ -34,6 +34,8 @@ export default function DeckBuilder() {
   
   // ★画像保存用ステート: trueの時だけCORS属性を付与して再レンダリングする
   const [isCapturing, setIsCapturing] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false); // ★インポートダイアログ
+  const [importText, setImportText] = useState("");
   
   const deckGridRef = useRef(null);
 
@@ -195,6 +197,61 @@ export default function DeckBuilder() {
   };
   const handleUpdateCard = async (id, newData) => await updateDoc(doc(db, "users", user.uid, "library", id), newData);
 
+  // --- テキストインポートロジック ---
+  const importFromText = () => {
+    const lines = importText.split("\n");
+    const newMain = [];
+    const newSuper = [];
+    const newGr = [];
+    
+    let currentZone = "main"; // デフォルト
+
+    lines.forEach(line => {
+      const text = line.trim();
+      if (!text) return;
+
+      // セクション切り替えの検知 (簡易)
+      if (text.includes("超次元") || text.includes("超次元ゾーン")) { currentZone = "super"; return; }
+      if (text.includes("GR") || text.includes("GRゾーン")) { currentZone = "gr"; return; }
+      if (text.includes("メイン") || text.includes("メインデッキ")) { currentZone = "main"; return; }
+
+      // 「4 x カード名」または「カード名 x4」の解析
+      let name = "";
+      let count = 1;
+      
+      const matchPrefix = text.match(/^(\d+)\s*[x×*]\s*(.+)$/);
+      const matchSuffix = text.match(/^(.+?)\s*[x×*]\s*(\d+)$/);
+
+      if (matchPrefix) {
+        count = parseInt(matchPrefix[1]);
+        name = matchPrefix[2].trim();
+      } else if (matchSuffix) {
+        name = matchSuffix[1].trim();
+        count = parseInt(matchSuffix[2]);
+      } else {
+        name = text;
+      }
+
+      // 図鑑から名前で検索
+      const libraryCard = library.find(c => c.name === name);
+      if (libraryCard) {
+        for (let i = 0; i < count; i++) {
+          if (currentZone === "main" && newMain.length < 40) newMain.push(libraryCard.url);
+          if (currentZone === "super" && newSuper.length < 24) newSuper.push(libraryCard.url);
+          if (currentZone === "gr" && newGr.length < 12) newGr.push(libraryCard.url);
+        }
+      }
+    });
+
+    setDeckCards([...deckCards, ...newMain].slice(0, 40));
+    setSuperCards([...superCards, ...newSuper].slice(0, 24));
+    setGrCards([...grCards, ...newGr].slice(0, 12));
+    setIsImportOpen(false);
+    setImportText("");
+    setStatusMsg("インポート完了（図鑑にないカードは無視されました）");
+    setTimeout(() => setStatusMsg(""), 3000);
+  };
+
 
   return (
     <div style={{ paddingBottom: "100px", maxWidth: "800px", margin: "0 auto" }}>
@@ -241,6 +298,9 @@ export default function DeckBuilder() {
             {deckName || "名称未設定"} ({deckCards.length}/40)
           </span>
           <div style={{ display: "flex", gap: "10px" }}>
+            <button onClick={() => setIsImportOpen(true)} className="btn btn-outline" style={{ fontSize: "0.7rem", padding: "2px 8px", borderColor: "#007bff", color: "#007bff" }}>
+              📥 テキスト読込
+            </button>
             <button onClick={exportImage} disabled={isCapturing} className="btn btn-outline" style={{ fontSize: "0.7rem", padding: "2px 8px", borderColor: "#555", color: "#ddd" }}>
               {isCapturing ? "生成中..." : "📷 画像保存"}
             </button>
@@ -394,6 +454,31 @@ export default function DeckBuilder() {
           </div>
         )}
       </div>
+
+      {/* インポートモーダル */}
+      {isImportOpen && (
+        <div style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", background: "rgba(0,0,0,0.8)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
+          <div className="card-box" style={{ width: "100%", maxWidth: "500px", background: "#1e1e1e" }}>
+            <h3 style={{ marginBottom: "15px" }}>デッキテキスト読み込み</h3>
+            <p style={{ fontSize: "0.8rem", color: "#aaa", marginBottom: "10px" }}>
+              「4 x カード名」のような形式で入力してください。<br/>
+              「超次元ゾーン」「GRゾーン」という行を入れると、以降のカードはそれぞれのゾーンに追加されます。
+            </p>
+            <textarea 
+              className="input-field" 
+              style={{ width: "100%", height: "200px", fontFamily: "monospace", fontSize: "0.9rem", marginBottom: "15px" }}
+              placeholder={"4 x ジャシン帝\n4 x ...\n\n超次元ゾーン\n2 x ..."}
+              value={importText}
+              onChange={e => setImportText(e.target.value)}
+            />
+            <div style={{ display: "flex", gap: "10px" }}>
+              <button className="btn btn-primary" onClick={importFromText} style={{ flex: 1 }}>読み込む</button>
+              <button className="btn btn-outline" onClick={() => setIsImportOpen(false)} style={{ flex: 1 }}>キャンセル</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <style>{`@keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }`}</style>
     </div>
   );
